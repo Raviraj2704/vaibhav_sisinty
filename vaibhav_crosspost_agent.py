@@ -22,7 +22,7 @@ FACEBOOK_PAGE_ID = os.getenv("FACEBOOK_PAGE_ID") or os.getenv("FB_PAGE_ID")
 FACEBOOK_PAGE_ACCESS_TOKEN = (
     os.getenv("FACEBOOK_PAGE_ACCESS_TOKEN") or os.getenv("FB_PAGE_TOKEN")
 )
-GRAPH_API_VERSION = os.getenv("GRAPH_API_VERSION", "v20.0")
+GRAPH_API_VERSION = os.getenv("GRAPH_API_VERSION", "v26.0")
 
 CHANNEL_ID = os.getenv("CHANNEL_ID", "UClXAalunTPaX1YV185DWUeg")
 YOUTUBE_URL = f"https://www.youtube.com/feeds/videos.xml?channel_id={CHANNEL_ID}"
@@ -192,6 +192,21 @@ def run_agent():
 @app.route("/")
 def home():
     return "Vaibhav Crosspost Agent Running"
+
+@app.route("/test")
+def test_trigger():
+    latest_video = get_latest_video()
+    if not latest_video:
+        return "No videos found in feed", 404
+
+    with state_lock:
+        state = load_state()
+        state["last_video_id"] = latest_video["id"]
+        state["pending_video"] = latest_video
+        save_state(state)
+
+    send_approval_request(latest_video)
+    return f"Test WhatsApp alert sent for: {latest_video['title']}"
 
 
 @app.route("/twilio/whatsapp", methods=["POST"])
