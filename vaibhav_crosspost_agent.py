@@ -18,6 +18,14 @@ TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN")
 MY_PHONE_NUMBER = os.getenv("MY_PHONE_NUMBER")
 TWILIO_NUM = os.getenv("TWILIO_NUM", "whatsapp:+14155238886").lower()
 
+twilio_client = (
+    Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
+    if TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN
+    else None
+)
+if twilio_client:
+    _ = twilio_client.messages  # Pre-loads twilio.rest.api before threads start
+
 FACEBOOK_PAGE_ID = os.getenv("FACEBOOK_PAGE_ID") or os.getenv("FB_PAGE_ID")
 FACEBOOK_PAGE_ACCESS_TOKEN = (
     os.getenv("FACEBOOK_PAGE_ACCESS_TOKEN") or os.getenv("FB_PAGE_TOKEN")
@@ -56,13 +64,11 @@ def save_state(state):
 
 def send_whatsapp(message):
     try:
-        if not TWILIO_ACCOUNT_SID or not TWILIO_AUTH_TOKEN or not MY_PHONE_NUMBER:
+        if not twilio_client or not MY_PHONE_NUMBER:
             print("Missing Twilio environment variables", flush=True)
             return
 
-        client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
-
-        client.messages.create(
+        twilio_client.messages.create(
             body=message,
             from_=TWILIO_NUM,
             to=f"whatsapp:{MY_PHONE_NUMBER}",
@@ -192,6 +198,7 @@ def run_agent():
 @app.route("/")
 def home():
     return "Vaibhav Crosspost Agent Running"
+
 
 @app.route("/test")
 def test_trigger():
